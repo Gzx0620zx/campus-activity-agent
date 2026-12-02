@@ -1,0 +1,13 @@
+{
+  "task_id": "lcu_reading_exchange_001",
+  "is_fictional_requirement": true,
+  "request_text": "假设聊城大学人工智能与计算机学院的一个30人班级准备举办读书交流活动，在普通教室开展，从活动开始到结束不超过60分钟。目标是让尽可能多的同学有机会参与交流，避免只有少数人长时间发言。请先检索本学院相关往届活动，结合学校官网和青春聊大的报道提供借鉴建议，再生成一份活动策划草案。活动日期、具体教室和人员姓名尚未确定。不预测费用，物资仅说明需求、建议获取方式和待确认条件。",
+  "expected_participants": 30,
+  "duration_minutes": 60,
+  "budget": null,
+  "search_keywords": [
+    "读书",
+    "阅读"
+  ],
+  "max_articles": 4
+}

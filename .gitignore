@@ -1,0 +1,36 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# ---- 本地运行记录与浏览器缓存（不入库）----
+workflow_runs/
+web_runs/
+evaluation/campus_research_runs/
+evaluation/runs/
+planner/runs/
+web_verification/
+.workflow.lock
+
+# ---- 历史备份与嵌套重复副本 ----
+backups/
+manual_backup_*/
+acceptance_backup_*/
+*.bak
+*.backup_*
+*.before_*
+evaluation/_archive/
+campus_activity_evaluator/
+
+# ---- IDE / 系统 ----
+.idea/
+.vscode/
+.DS_Store
+
+# ---- 本地密钥（如有，禁止入库）----
+.env
+.env.*
+.streamlit/secrets.toml
+.streamlit/secrets.toml.local

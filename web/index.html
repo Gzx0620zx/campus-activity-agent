@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>聊大灵策 · 让校园灵感成为精彩</title>
+
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+
+  <script src="/app.js" defer></script>
+</head>
+
+<body>
+  <!-- 顶部导航 -->
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="聊大灵策首页">
+      <span class="brand-icon">聊</span>
+      <span>
+        聊大灵策
+        <small>CAMPUS ACTIVITY STUDIO</small>
+      </span>
+    </a>
+
+    <div class="header-right">
+      <span class="local-badge">
+        <i aria-hidden="true"></i>
+        校园策划工作台
+      </span>
+
+      <span class="school-label">
+        聊城大学 · 校园专属
+      </span>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- 顶部介绍 -->
+    <section class="hero">
+      <div class="hero-main">
+        <p class="eyebrow">
+          LIAOCHENG UNIVERSITY · ACTIVITY STUDIO
+        </p>
+
+        <h1>
+          让校园灵感，<br>
+          成为下一场精彩。
+        </h1>
+
+        <p class="hero-copy">
+          从聊大往届活动中寻找灵感，
+          为你的班级与社团生成有依据的策划草案。
+        </p>
+
+        <div class="hero-tags">
+          <span>官方案例参考</span>
+          <span>全过程可见</span>
+          <span>方案评估与完善</span>
+        </div>
+      </div>
+
+      <div class="hero-panel">
+        <span class="hero-panel-label">
+          你的活动策划工作台
+        </span>
+
+        <div class="hero-route">
+          <span>一个想法</span>
+          <i aria-hidden="true">↗</i>
+          <span>一份方案</span>
+        </div>
+
+        <p>
+          写下活动需求，查看处理进度，<br>
+          阅读完整方案与参考依据。
+        </p>
+
+        <div class="hero-panel-footer">
+          为班委、团支书与社团负责人而设计
+        </div>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <!-- 左侧：活动需求 -->
+      <section class="card input-card" aria-labelledby="form-title">
+        <div class="card-heading">
+          <div>
+            <span class="section-kicker">01 / 活动需求</span>
+            <h2 id="form-title">先聊聊你想办的活动</h2>
+          </div>
+
+          <button
+            type="button"
+            class="text-button"
+            id="example-button"
+          >
+            填入音乐节示例 ↗
+          </button>
+        </div>
+
+        <form id="activity-form">
+          <fieldset id="form-fields">
+            <div class="form-grid">
+              <label>
+                目标学院
+                <span class="required">*</span>
+
+                <input
+                  name="target_unit"
+                  required
+                  maxlength="80"
+                  placeholder="例如：计算机学院（支持简称）"
+                  autocomplete="off"
+                >
+              </label>
+
+              <label>
+                活动主题
+                <span class="required">*</span>
+
+                <input
+                  name="activity_theme"
+                  required
+                  maxlength="40"
+                  placeholder="例如：读书交流、草坪音乐节"
+                >
+              </label>
+
+              <label class="span-two">
+                你希望活动带来什么？
+                <span class="required">*</span>
+
+                <textarea
+                  name="activity_goal"
+                  required
+                  maxlength="500"
+                  rows="3"
+                  placeholder="描述想达到的效果。例如：让更多同学参与分享，避免只有少数人长时间发言。"
+                ></textarea>
+              </label>
+                <label>
+  观众／活动参与者人数
+  <span class="required">*</span>
+
+  <span class="unit-input">
+    <input
+      name="expected_participants"
+      type="text"
+      inputmode="numeric"
+      pattern="[0-9]{1,6}"
+      maxlength="6"
+      required
+      placeholder="例如30"
+    >
+    <span>人</span>
+  </span>
+
+  <small class="field-help">
+    1—999999人，不含工作人员；
+    非工作人员的分享者、表演者计入此项。
+  </small>
+</label>
+
+<label>
+  工作人员人数
+  <span class="required">*</span>
+
+  <span class="unit-input">
+    <input
+      name="staff_count"
+      type="text"
+      inputmode="numeric"
+      pattern="[0-9]{1,6}"
+      maxlength="6"
+      required
+      placeholder="例如5，至少1人"
+    >
+    <span>人</span>
+  </span>
+
+  <small class="field-help">
+    同一人兼任多个岗位只计1人，不再计入观众人数。
+  </small>
+</label>
+
+<p
+  id="headcount-preview"
+  class="field-help span-two"
+  aria-live="polite"
+>
+  填写两类人数后，显示现场总人数。
+</p>
+
+              <label>
+                最长活动时间
+                <span class="required">*</span>
+
+                <span class="unit-input">
+                  <input
+                    name="duration_minutes"
+                    type="number"
+                    min="1"
+                    max="999999"
+                    step="1"
+                    required
+                    placeholder="60"
+                  >
+                  <span>分钟</span>
+                </span>
+              </label>
+                <div class="time-flex-card span-two">
+  <label class="checkbox-label time-flex-toggle">
+    <input
+      type="checkbox"
+      name="allow_time_flex"
+      id="allow-time-flex"
+      aria-controls="time-flex-options"
+    >
+    <span>允许时间浮动</span>
+  </label>
+
+  <div id="time-flex-options" hidden>
+    <label for="time-flex-minutes">
+      最多允许超出
+    </label>
+
+    <span class="unit-input">
+      <input
+        type="number"
+        name="time_flex_minutes"
+        id="time-flex-minutes"
+        min="1"
+        max="999999"
+        step="1"
+        value="10"
+        disabled
+      >
+      <span>分钟</span>
+    </span>
+
+    <small class="field-help">
+      默认10分钟，可自行调整。仍优先按原定时长策划。
+    </small>
+  </div>
+
+  <p id="time-limit-preview" aria-live="polite">
+    填写活动时间后，这里显示本次可接受的最长时间。
+  </p>
+</div>
+
+              <label class="span-two">
+                场地条件
+                <span class="optional">选填</span>
+
+                <input
+                  name="venue"
+                  maxlength="200"
+                  placeholder="例如：普通教室、操场；未确定可以留空"
+                >
+              </label>
+
+              <label class="span-two">
+                其他限制或特别想法
+                <span class="optional">选填</span>
+
+                <textarea
+                  name="restrictions"
+                  maxlength="1000"
+                  rows="2"
+                  placeholder="例如：不依赖投影设备、希望分组互动、设备优先校内借用"
+                ></textarea>
+              </label>
+
+              <label class="span-two">
+                检索关键词
+                <span class="optional">选填</span>
+
+                <input
+                  name="search_keywords"
+                  maxlength="250"
+                  placeholder="例如：音乐节,草坪音乐节"
+                >
+
+                <small class="field-help">
+                  用逗号分隔，最多6项；留空或填写“无”时使用活动主题。
+                </small>
+              </label>
+            </div>
+
+            <label class="checkbox-label">
+              <input
+                name="is_fictional_requirement"
+                type="checkbox"
+              >
+              <span>这是一条模拟需求，仅用于演示</span>
+            </label>
+
+            <div class="scope-note">
+              <span aria-hidden="true">↳</span>
+
+              <div>
+                只在聊大官方范围内找依据
+                <small>
+                  学校官网 · 青春聊大 · 目标学院官网，不扩展至其他学院
+                </small>
+              </div>
+            </div>
+
+            <!-- 错误提示由脚本控制 -->
+            <p
+              class="form-error"
+              id="form-error"
+              role="alert"
+              hidden
+            ></p>
+
+            <button
+              class="primary-button"
+              id="submit-button"
+              type="submit"
+            >
+              <span>开始生成活动方案</span>
+              <span aria-hidden="true">↗</span>
+            </button>
+
+            <p class="submit-note">
+              不预测费用。场地、设备和审批保留待确认。
+            </p>
+          </fieldset>
+        </form>
+      </section>
+
+      <!-- 右侧：实时进度 -->
+      <aside class="progress-column">
+        <section
+          class="card progress-card"
+          aria-labelledby="progress-title"
+        >
+          <div class="card-heading">
+            <div>
+              <span class="section-kicker">02 / 实时进度</span>
+              <h2 id="progress-title">
+                从检索到交付，实时可见
+              </h2>
+            </div>
+
+            <span
+              class="status-dot"
+              id="status-dot"
+              aria-hidden="true"
+            ></span>
+          </div>
+
+          <div
+            class="live-summary"
+            role="status"
+            aria-live="polite"
+          >
+            <span id="live-label">
+              等待你的第一个想法
+            </span>
+
+            <span id="elapsed">
+              未开始
+            </span>
+          </div>
+
+          <!-- 真实步骤由脚本动态生成 -->
+          <ol class="steps" id="steps"></ol>
+
+          <p class="progress-footnote">
+            初审通过时，无需修改和复查；最多修改一轮，
+            未解决的问题会如实列出。
+          </p>
+
+          <details class="run-log">
+            <summary>
+              查看实时运行记录
+              <span id="log-count">0</span>
+            </summary>
+
+            <div
+              class="log-body"
+              id="log-body"
+              role="log"
+              aria-label="运行记录"
+            >
+              <p class="log-empty">
+                开始后，检索与处理记录会出现在这里。
+              </p>
+            </div>
+          </details>
+        </section>
+
+        <div class="margin-note">
+          <span>每一份灵感，都有来处。</span>
+
+          <p>
+            参考依据随方案一起交付。<br>
+            历史经验、本次建议与待确认事项分别说明。
+          </p>
+        </div>
+      </aside>
+    </div>
+
+    <!-- 下方：策划结果 -->
+    <section
+      class="card result-card"
+      id="result-section"
+      aria-labelledby="result-title"
+    >
+      <div class="card-heading">
+        <div>
+          <span class="section-kicker">03 / 策划成果</span>
+          <h2 id="result-title">方案，在这里成形</h2>
+        </div>
+
+        <button
+          type="button"
+          class="secondary-button"
+          id="download-button"
+          disabled
+        >
+          下载文字结果 ↓
+        </button>
+      </div>
+
+      <!-- 尚未生成时的展示 -->
+      <div class="result-empty" id="result-empty">
+        <span class="empty-symbol" aria-hidden="true">✳</span>
+
+        <h3>把想法写下来，剩下的交给我们。</h3>
+
+        <p>
+          完成检索、策划与评估后，
+          这里会展示完整方案与真实结论。
+        </p>
+
+        <div class="empty-tags">
+          <span>往届案例</span>
+          <span>活动流程</span>
+          <span>人员物资</span>
+          <span>评估意见</span>
+        </div>
+      </div>
+
+      <!-- 有结果后由脚本显示 -->
+      <div id="result-content" hidden>
+        <div class="verdict-banner" id="verdict-banner">
+          <div>
+            <strong id="verdict-title"></strong>
+            <p id="verdict-description"></p>
+              <p id="time-summary" hidden></p>
+<p id="optional-advice" hidden></p>
+          </div>
+
+          <span id="version-badge"></span>
+        </div>
+
+        <div
+          class="result-tabs"
+          role="tablist"
+          aria-label="策划结果"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected="true"
+            aria-controls="result-document"
+            id="tab-plan"
+            data-tab="plan"
+          >
+            完整活动方案
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="result-document"
+            id="tab-review"
+            data-tab="review"
+            tabindex="-1"
+          >
+            结论与评估
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="result-document"
+            id="tab-sources"
+            data-tab="sources"
+            tabindex="-1"
+          >
+            借鉴依据
+          </button>
+        </div>
+
+        <article
+          class="document"
+          id="result-document"
+          role="tabpanel"
+          aria-labelledby="tab-plan"
+          tabindex="0"
+        ></article>
+      </div>
+    </section>
+
+    <footer>
+      <span>聊大灵策</span>
+      <span>基于往届案例，辅助新的校园灵感。</span>
+      <span>方案为草案，需组织者确认后使用。</span>
+    </footer>
+  </main>
+</body>
+</html>
