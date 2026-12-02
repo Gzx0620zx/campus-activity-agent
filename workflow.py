@@ -6,6 +6,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -155,6 +156,34 @@ def main():
 
     # 防止同时启动两个本主流程，混淆新生成的目录。
     lock_path = ROOT / ".workflow.lock"
+
+    def _pid_alive(pid):
+        if not isinstance(pid, int) or pid <= 0:
+            return False
+        try:
+            os.kill(pid, 0)
+            return True
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+        except OSError:
+            return False
+
+    if lock_path.exists():
+        try:
+            old_pid = int(lock_path.read_text(encoding="utf-8-sig").strip())
+        except (OSError, ValueError):
+            old_pid = None
+        lock_age = time.time() - lock_path.stat().st_mtime
+        if not _pid_alive(old_pid) or lock_age > 1800:
+            # 上一轮被异常终止，残留锁文件可安全回收。
+            lock_path.unlink(missing_ok=True)
+        else:
+            print("检测到另一个主流程正在运行。")
+            print(f"锁文件：{lock_path}")
+            emit_event("failed", message="已有主流程运行，请稍后再试。")
+            return 1
 
     try:
         lock_handle = lock_path.open("x", encoding="utf-8")
