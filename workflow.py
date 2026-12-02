@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import time
@@ -170,14 +171,24 @@ def main():
         except OSError:
             return False
 
+    current_host = socket.gethostname()
+
     if lock_path.exists():
         try:
-            old_pid = int(lock_path.read_text(encoding="utf-8-sig").strip())
-        except (OSError, ValueError):
+            old_info = json.loads(lock_path.read_text(encoding="utf-8-sig"))
+            old_pid = old_info.get("pid")
+            old_host = old_info.get("host")
+        except (OSError, ValueError, AttributeError):
             old_pid = None
+            old_host = None
         lock_age = time.time() - lock_path.stat().st_mtime
-        if not _pid_alive(old_pid) or lock_age > 1800:
-            # 上一轮被异常终止，残留锁文件可安全回收。
+        # 主机标识不一致（重启/换容器）、PID 已退出，或锁超时，都视为残留锁回收。
+        stale = (
+            old_host != current_host
+            or not _pid_alive(old_pid)
+            or lock_age > 1800
+        )
+        if stale:
             lock_path.unlink(missing_ok=True)
         else:
             print("检测到另一个主流程正在运行。")
@@ -198,7 +209,12 @@ def main():
     state = None
 
     try:
-        lock_handle.write(str(os.getpid()))
+        lock_info = {
+            "pid": os.getpid(),
+            "host": current_host,
+            "started": time.time(),
+        }
+        lock_handle.write(json.dumps(lock_info, ensure_ascii=False))
         lock_handle.flush()
 
         if not supplied_research and requested_requirement is None:
