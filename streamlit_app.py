@@ -12,6 +12,7 @@ import re
 import secrets
 import subprocess
 import sys
+import traceback
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -115,6 +116,7 @@ header[data-testid="stHeader"]{background:transparent;}
 
 [data-testid="stButton"] button[kind="primary"]{background:var(--brand);border-color:var(--brand);border-radius:9px;min-height:50px;font-weight:550;}
 [data-testid="stButton"] button[kind="primary"]:hover{background:#125c66;border-color:#125c66;}
+[data-testid="stButton"] button[kind="primary"][disabled]{background:#a9bdc1;border-color:#a9bdc1;color:#eef3f4;cursor:not-allowed;}
 [data-testid="stButton"] button{border-radius:8px;}
 [data-testid="stTextInput"] input,[data-testid="stTextArea"] textarea,[data-testid="stNumberInput"] input{background:#fbfcfe;border:1px solid #dce5ee;border-radius:9px;}
 [data-testid="stTabs"] button[aria-selected="true"]{color:var(--brand);}
@@ -331,6 +333,10 @@ with left:
     st.caption("检索范围：学校官网 · 青春聊大 · 目标学院官网，不扩展至其他学院。")
 
     submitted = st.button("开始生成活动方案", type="primary", disabled=st.session_state.busy or bool(missing))
+    if missing:
+        st.caption("⚠ 模型配置未就绪，提交按钮已禁用；缺少：" + "、".join(missing))
+    else:
+        st.caption("✓ 模型配置已就绪（3/3）")
     st.caption("不预测费用。场地、设备和审批保留待确认。")
 
 # ---------- 提交并执行 ----------
@@ -407,9 +413,14 @@ if submitted and not st.session_state.busy:
 
     task_id = requirement["task_id"]
     run_folder = ROOT / "web_runs" / task_id
-    run_folder.mkdir(parents=True, exist_ok=True)
-    request_file = run_folder / "requirement_input.json"
-    request_file.write_text(json.dumps(requirement, ensure_ascii=False, indent=2), encoding="utf-8")
+    try:
+        run_folder.mkdir(parents=True, exist_ok=True)
+        request_file = run_folder / "requirement_input.json"
+        request_file.write_text(json.dumps(requirement, ensure_ascii=False, indent=2), encoding="utf-8")
+    except OSError as exc:
+        traceback.print_exc()
+        st.error(f"无法在运行目录写入需求文件：{type(exc).__name__}: {exc}")
+        st.stop()
 
     env = os.environ.copy()
     env.update(config)
@@ -437,6 +448,7 @@ if submitted and not st.session_state.busy:
         str(ROOT / "workflow.py"), "--request", str(request_file), "--events",
     ]
 
+    print(f"[submit] 启动主流程 task_id={task_id}", flush=True)
     status = st.status("正在执行检索、生成、初审与复查…", expanded=True)
     live = st.empty()
     try:
@@ -455,17 +467,21 @@ if submitted and not st.session_state.busy:
                         candidate = Path(event["run_dir"]).resolve()
                         candidate.relative_to((ROOT / "workflow_runs").resolve())
                         run_dir = candidate
+                        print(f"[submit] run_dir={candidate}", flush=True)
                     elif kind == "stage_started":
                         stage_states[event["stage"]] = "active"
+                        print(f"[submit] 阶段开始：{event['stage']}", flush=True)
                         live.info(f"进行中：{stage_label(event['stage'])}")
                     elif kind == "stage_completed":
                         stage_states[event["stage"]] = "done"
+                        print(f"[submit] 阶段完成：{event['stage']}", flush=True)
                     else:
                         output_lines.append(json.dumps(hide_service_values(event, config), ensure_ascii=False))
                 elif line.strip():
                     safe_line = hide_service_values(line, config)
                     output_lines.append(safe_line)
                     status.write(safe_line)
+                    print(f"[submit] {safe_line}", flush=True)
                     if "ToolError:" in safe_line:
                         code = safe_line.rsplit("ToolError:", 1)[1].strip()
                         if code.startswith("robots_unavailable:"):
@@ -475,11 +491,16 @@ if submitted and not st.session_state.busy:
                         elif code == "robots_disallowed":
                             failure_reason = "检索已停止：网站访问规则不允许当前程序读取该页面。"
         return_code = proc.wait()
-    except OSError as exc:
+        print(f"[submit] 子进程退出码={return_code}", flush=True)
+    except Exception as exc:
+        traceback.print_exc()
         st.session_state.busy = False
         st.session_state.output_lines = output_lines
-        status.update(state="error")
-        st.error(f"无法启动主流程：{exc}")
+        try:
+            status.update(state="error")
+        except Exception:
+            pass
+        st.error(f"执行异常：{type(exc).__name__}: {exc}")
         st.stop()
 
     if return_code != 0 or run_dir is None:
