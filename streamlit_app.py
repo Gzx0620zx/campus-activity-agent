@@ -10,8 +10,11 @@ import json
 import os
 import re
 import secrets
+import socket
 import subprocess
 import sys
+import threading
+import time
 import traceback
 from datetime import datetime
 from pathlib import Path
@@ -130,6 +133,75 @@ def get_secret(name: str) -> str:
         return st.secrets.get(name, "") or os.environ.get(name, "")
     except Exception:
         return os.environ.get(name, "")
+
+
+def _probe_host(host: str, port: int = 443, dns_timeout: float = 6.0,
+                tcp_timeout: float = 5.0) -> None:
+    """启动期网络自检：分别记录 DNS 解析与 TCP 连接结果，不阻塞业务流程。"""
+    box: dict = {}
+
+    def resolve() -> None:
+        t0 = time.monotonic()
+        try:
+            infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+            ips = list(dict.fromkeys(info[4][0] for info in infos))
+            box["ips"] = ips
+            box["dns_elapsed"] = time.monotonic() - t0
+        except Exception as exc:  # noqa: BLE001 - 自检需记录任意解析异常
+            box["error"] = f"{type(exc).__name__}: {exc}"
+            box["dns_elapsed"] = time.monotonic() - t0
+
+    resolver = threading.Thread(target=resolve, daemon=True)
+    resolver.start()
+    resolver.join(dns_timeout)
+
+    if resolver.is_alive():
+        print(f"[diag-net] DNS 超时未返回: {host}", flush=True)
+        return
+
+    ips = box.get("ips") or []
+    dns_msg = f"DNS 完成: host={host} ips={ips} 用时={box.get('dns_elapsed', 0):.2f}s"
+    if box.get("error"):
+        dns_msg += f" 解析异常={box['error']}"
+    print(f"[diag-net] {dns_msg}", flush=True)
+
+    if not ips:
+        return
+
+    last_error = None
+    for ip in ips[:2]:
+        t0 = time.monotonic()
+        try:
+            sock = socket.create_connection((ip, port), timeout=tcp_timeout)
+            sock.close()
+            print(
+                f"[diag-net] TCP 连通: {host} -> {ip}:{port} "
+                f"用时={time.monotonic() - t0:.2f}s",
+                flush=True,
+            )
+            return
+        except Exception as exc:  # noqa: BLE001
+            last_error = f"{type(exc).__name__}: {exc}"
+    print(f"[diag-net] TCP 连接失败: {host} 最后错误={last_error}", flush=True)
+
+
+@st.cache_resource
+def run_startup_net_probe() -> None:
+    """进程启动后跑一次网络自检；对照域名用于确认解析器本身是否可用。"""
+    hosts = ["example.com", "www.lcu.edu.cn", "youth.lcu.edu.cn"]
+    base_url = get_secret("CAMPUS_LLM_BASE_URL")
+    if base_url:
+        try:
+            model_host = urlsplit(base_url).hostname
+            if model_host:
+                hosts.insert(1, model_host)
+        except ValueError:
+            pass
+    for host in dict.fromkeys(hosts):
+        _probe_host(host)
+
+
+run_startup_net_probe()
 
 
 def load_model_config() -> dict:
