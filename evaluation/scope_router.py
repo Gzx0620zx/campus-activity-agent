@@ -1,5 +1,6 @@
 from difflib import SequenceMatcher
 from html.parser import HTMLParser
+import time
 from unicodedata import normalize as unicode_normalize
 from urllib.parse import urljoin, urlsplit
 
@@ -112,13 +113,28 @@ class SiteParser(HTMLParser):
 
 
 def read_site(url, http, reader):
-    response = http.get(
-        url,
-        before_request=reader._allowed
-    )
+    t0 = time.monotonic()
+    print(f"[diag] 站点抓取开始: {url}", flush=True)
+    try:
+        response = http.get(
+            url,
+            before_request=reader._allowed
+        )
+    except Exception as exc:
+        print(
+            f"[diag] 站点抓取异常: {url} {type(exc).__name__}: {exc} "
+            f"用时={time.monotonic() - t0:.2f}s",
+            flush=True,
+        )
+        raise
 
     parser = SiteParser()
     parser.feed(response.text())
+    print(
+        f"[diag] 站点抓取完成: {url} 链接数={len(parser.links)} "
+        f"用时={time.monotonic() - t0:.2f}s",
+        flush=True,
+    )
 
     return response.url, parser
 

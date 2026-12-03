@@ -156,7 +156,14 @@ class HttpClient:
 
     def request(self, url: str, *, method="GET", data=None, headers=None, max_bytes=2_000_000, before_request=None) -> Response:
         for redirect in range(4):
+            t_dns = time.monotonic()
+            print(f"[diag] DNS解析开始: {url}", flush=True)
             scheme, host, port, ip = public_target(url)
+            print(
+                f"[diag] DNS解析完成: host={host} ip={ip} "
+                f"用时={time.monotonic() - t_dns:.2f}s",
+                flush=True,
+            )
             if before_request:
                 before_request(url)
             if self.request_count >= self.max_requests:
@@ -170,10 +177,17 @@ class HttpClient:
             conn = cls(host, port, ip, self.timeout)
             parts = urlsplit(url)
             path = request_target(url)
+            t_conn = time.monotonic()
+            print(f"[diag] 连接并发送请求: {scheme}://{host}:{port}{path}", flush=True)
             try:
                 conn.request(method, path, body=data, headers={
                     "User-Agent": USER_AGENT, "Accept-Encoding": "identity", **(headers or {})})
                 response = conn.getresponse()
+                print(
+                    f"[diag] 收到响应: status={response.status} "
+                    f"用时={time.monotonic() - t_conn:.2f}s",
+                    flush=True,
+                )
                 response_headers = {k.lower(): v for k, v in response.getheaders()}
                 if response.status in {301, 302, 303, 307, 308}:
                     if method != "GET":
@@ -194,6 +208,11 @@ class HttpClient:
             except ToolError:
                 raise
             except (OSError, http.client.HTTPException) as exc:
+                print(
+                    f"[diag] 连接/请求异常: {type(exc).__name__}: {exc} "
+                    f"用时={time.monotonic() - t_conn:.2f}s",
+                    flush=True,
+                )
                 raise ToolError("http_connection_failed") from exc
             except UnicodeError as exc:
                 raise ToolError("http_request_encoding_failed") from exc

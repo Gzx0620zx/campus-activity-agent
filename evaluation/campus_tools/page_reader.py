@@ -105,6 +105,7 @@ class PageReader:
 
             for attempt in range(3):
                 try:
+                    print(f"[diag] robots.txt 拉取开始: {origin}", flush=True)
                     response = self.http.get(
                         origin + "/robots.txt",
                         max_bytes=150_000,
@@ -115,10 +116,16 @@ class PageReader:
                         response.text().splitlines()
                     )
                     self.robots[origin] = robot
+                    print(f"[diag] robots.txt 拉取成功: {origin}", flush=True)
                     break
 
                 except ToolError as exc:
                     error_code = str(exc)
+                    print(
+                        f"[diag] robots.txt 拉取失败: {origin} code={error_code} "
+                        f"第{attempt + 1}/3次",
+                        flush=True,
+                    )
 
                     # 没有规则文件，沿用原来的处理方式。
                     if error_code == "http_404":
