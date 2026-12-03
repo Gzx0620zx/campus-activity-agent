@@ -96,6 +96,31 @@ DEFAULTS = {
     "fictional": False,
 }
 
+CUSTOM_CSS = """
+<style>
+:root{--brand:#176d78;--ink:#172b43;--paper:#f3f6fa;--line:#e1e9f1;}
+.stApp{background:var(--paper);color:var(--ink);}
+header[data-testid="stHeader"]{background:transparent;}
+#MainMenu{visibility:hidden;}
+.block-container{padding-top:1.6rem;max-width:1280px;}
+
+.hero{background:radial-gradient(ellipse at 95% 0%,rgba(71,172,168,.22),transparent 60%),linear-gradient(115deg,#152e47,#1c4858);border:1px solid #234a63;border-radius:24px;padding:38px 42px;color:#fff;margin:6px 0 24px;}
+.hero .eyebrow{color:#9acfc9;letter-spacing:2.2px;font-size:10px;font-weight:650;margin:0 0 14px;}
+.hero h1{font-size:clamp(26px,3vw,38px);font-weight:650;line-height:1.4;margin:0 0 14px;letter-spacing:1px;}
+.hero p{color:#c3d4df;font-size:13px;line-height:1.9;margin:0;}
+.hero-tags{display:flex;flex-wrap:wrap;gap:9px;margin-top:22px;}
+.hero-tags span{padding:5px 11px;font-size:10px;color:#d4e5eb;border:1px solid rgba(211,235,238,.2);border-radius:6px;background:rgba(255,255,255,.035);}
+
+.kicker{font-size:10px;letter-spacing:1.7px;color:#738b9f;}
+
+[data-testid="stButton"] button[kind="primary"]{background:var(--brand);border-color:var(--brand);border-radius:9px;min-height:50px;font-weight:550;}
+[data-testid="stButton"] button[kind="primary"]:hover{background:#125c66;border-color:#125c66;}
+[data-testid="stButton"] button{border-radius:8px;}
+[data-testid="stTextInput"] input,[data-testid="stTextArea"] textarea,[data-testid="stNumberInput"] input{background:#fbfcfe;border:1px solid #dce5ee;border-radius:9px;}
+[data-testid="stTabs"] button[aria-selected="true"]{color:var(--brand);}
+</style>
+"""
+
 
 def get_secret(name: str) -> str:
     """优先读 Streamlit Secrets，本地无 Secrets 时回退环境变量。"""
@@ -238,58 +263,75 @@ st.session_state.setdefault("stage_states", {})
 st.session_state.setdefault("output_lines", [])
 
 st.set_page_config(page_title="聊大灵策 · 校园活动策划智能体", layout="wide")
-st.title("聊大灵策 · 校园活动策划智能体")
-st.caption("双 Agent 协作：官方资料检索 → 方案生成 → 初审 → 一轮修改 → 复查留档。课程模拟项目，不预测费用，不代表审批或资源已落实。")
+st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
+
+st.markdown(
+    """
+<div class="hero">
+  <div class="eyebrow">LIAOCHENG UNIVERSITY · ACTIVITY STUDIO</div>
+  <h1>让校园灵感，<br>成为下一场精彩。</h1>
+  <p>从聊大往届活动中寻找灵感，为你的班级与社团生成有依据的策划草案。</p>
+  <div class="hero-tags"><span>官方案例参考</span><span>全过程可见</span><span>方案评估与完善</span></div>
+</div>
+""",
+    unsafe_allow_html=True,
+)
 
 missing = [key for key in MODEL_KEYS if not get_secret(key)]
 if missing:
     st.warning("未检测到完整模型配置（" + "、".join(missing) + "）。请在 Streamlit Secrets 或启动环境变量中配置后再提交。")
 
-# ---------- 需求表单 ----------
-with st.container():
+left, right = st.columns([1.5, 1], gap="large")
+
+# ---------- 左侧：需求表单 ----------
+with left:
     head_col, example_col = st.columns([3, 1])
     with head_col:
-        st.subheader("01 / 活动需求 · 先聊聊你想办的活动")
+        st.markdown('<div class="kicker">01 / 活动需求</div>', unsafe_allow_html=True)
+        st.subheader("先聊聊你想办的活动")
     with example_col:
+        st.write("")
         if st.button("填入音乐节示例 ↗", disabled=st.session_state.busy):
             st.session_state.update(EXAMPLE)
             st.rerun()
 
-col1, col2 = st.columns(2)
-with col1:
     unit = st.text_input("目标学院（可填简称）*", key="unit", max_chars=80, placeholder="例如：计算机学院（支持简称）")
     theme = st.text_input("活动主题 *", key="theme", max_chars=40, placeholder="例如：读书交流、草坪音乐节")
     goal = st.text_area("你希望活动带来什么？*", key="goal", max_chars=500, height=90,
                         placeholder="描述想达到的效果。例如：让更多同学参与分享，避免只有少数人长时间发言。")
-    participants = st.number_input("观众／活动参与者人数（不含工作人员）*", min_value=1, max_value=999999, step=1, key="participants")
-    staff = st.number_input("工作人员人数 *", min_value=1, max_value=999999, step=1, key="staff",
-                            help="同一人兼任多个岗位只计 1 人，不再计入观众人数。")
-    minutes = st.number_input("最长活动时间（分钟）*", min_value=1, max_value=999999, step=1, key="minutes")
-with col2:
-    allow_flex = st.checkbox("允许时间浮动", key="allow_flex")
-    flex_minutes = st.number_input("最多允许超出（分钟）", min_value=1, max_value=999999, step=1,
-                                   disabled=not allow_flex, key="flex_minutes",
-                                   help="默认 10 分钟，可自行调整；仍优先按原定时长策划。")
-    venue = st.text_input("场地条件（选填）", key="venue", max_chars=200, placeholder="例如：普通教室、操场；未确定可以留空")
-    restrictions = st.text_area("其他限制或特别想法（选填）", key="restrictions", max_chars=1000, height=90,
-                                placeholder="例如：不依赖投影设备、希望分组互动、设备优先校内借用")
-    keywords_raw = st.text_input("检索关键词（选填）", key="keywords_raw", max_chars=250,
-                                 placeholder="例如：音乐节,草坪音乐节",
-                                 help="用逗号分隔，最多 6 项；留空或填写“无”时使用活动主题。")
-    fictional = st.checkbox("这是一条模拟需求，仅用于演示", key="fictional")
 
-# 实时预览
-total_attendees = int(participants) + int(staff)
-st.caption(f"现场总人数：{total_attendees} 人（观众／活动参与者 {int(participants)} 人＋工作人员 {int(staff)} 人）")
-time_limit = int(minutes) + (int(flex_minutes) if allow_flex else 0)
-if allow_flex:
-    st.caption(f"本次可接受的最长时间：{time_limit} 分钟（原定 {int(minutes)} 分钟＋浮动 {int(flex_minutes)} 分钟）")
-else:
-    st.caption(f"本次可接受的最长时间：{int(minutes)} 分钟（不允许超时）")
+    f_col1, f_col2 = st.columns(2)
+    with f_col1:
+        participants = st.number_input("观众／活动参与者人数（不含工作人员）*", min_value=1, max_value=999999, step=1, key="participants")
+        minutes = st.number_input("最长活动时间（分钟）*", min_value=1, max_value=999999, step=1, key="minutes")
+        venue = st.text_input("场地条件（选填）", key="venue", max_chars=200, placeholder="例如：普通教室、操场；未确定可以留空")
+        keywords_raw = st.text_input("检索关键词（选填）", key="keywords_raw", max_chars=250,
+                                     placeholder="例如：音乐节,草坪音乐节",
+                                     help="用逗号分隔，最多 6 项；留空或填写“无”时使用活动主题。")
+    with f_col2:
+        staff = st.number_input("工作人员人数 *", min_value=1, max_value=999999, step=1, key="staff",
+                                help="同一人兼任多个岗位只计 1 人，不再计入观众人数。")
+        allow_flex = st.checkbox("允许时间浮动", key="allow_flex")
+        flex_minutes = st.number_input("最多允许超出（分钟）", min_value=1, max_value=999999, step=1,
+                                       disabled=not allow_flex, key="flex_minutes",
+                                       help="默认 10 分钟，可自行调整；仍优先按原定时长策划。")
+        restrictions = st.text_area("其他限制或特别想法（选填）", key="restrictions", max_chars=1000, height=90,
+                                    placeholder="例如：不依赖投影设备、希望分组互动、设备优先校内借用")
+        fictional = st.checkbox("这是一条模拟需求，仅用于演示", key="fictional")
 
-st.caption("检索范围：学校官网 · 青春聊大 · 目标学院官网，不扩展至其他学院。")
+    # 实时预览
+    total_attendees = int(participants) + int(staff)
+    st.caption(f"现场总人数：{total_attendees} 人（观众／活动参与者 {int(participants)} 人＋工作人员 {int(staff)} 人）")
+    time_limit = int(minutes) + (int(flex_minutes) if allow_flex else 0)
+    if allow_flex:
+        st.caption(f"本次可接受的最长时间：{time_limit} 分钟（原定 {int(minutes)} 分钟＋浮动 {int(flex_minutes)} 分钟）")
+    else:
+        st.caption(f"本次可接受的最长时间：{int(minutes)} 分钟（不允许超时）")
 
-submitted = st.button("开始生成活动方案", type="primary", disabled=st.session_state.busy or bool(missing))
+    st.caption("检索范围：学校官网 · 青春聊大 · 目标学院官网，不扩展至其他学院。")
+
+    submitted = st.button("开始生成活动方案", type="primary", disabled=st.session_state.busy or bool(missing))
+    st.caption("不预测费用。场地、设备和审批保留待确认。")
 
 # ---------- 提交并执行 ----------
 if submitted and not st.session_state.busy:
@@ -483,21 +525,28 @@ if submitted and not st.session_state.busy:
     st.session_state.output_lines = output_lines
     st.rerun()
 
-# ---------- 进度步骤展示 ----------
-if st.session_state.stage_states:
-    with st.expander("02 / 实时进度 · 从检索到交付", expanded=not st.session_state.busy):
+# ---------- 右侧：实时进度 ----------
+with right:
+    st.markdown('<div class="kicker">02 / 实时进度</div>', unsafe_allow_html=True)
+    st.subheader("从检索到交付，实时可见")
+
+    if st.session_state.stage_states:
         for index, stage in enumerate(STAGES):
             state = st.session_state.stage_states.get(stage["name"], "waiting")
             icon = {"done": "✓", "failed": "!", "active": "▶", "skipped": "—"}.get(state, str(index + 1).zfill(2))
             st.write(f"{icon} **{stage['label']}** · {stage['agent']} ｜ {STAGE_STATE_LABEL.get(state, '等待中')}")
             if state == "active":
                 st.caption(stage["hint"])
+    else:
+        st.caption("等待你的第一个想法。处理进度会随提交实时更新。")
 
-if st.session_state.output_lines:
-    with st.expander("查看实时运行记录"):
-        st.code("\n".join(st.session_state.output_lines), language="text")
+    st.caption("初审通过时，无需修改和复查；最多修改一轮，未解决的问题会如实列出。")
 
-# ---------- 结果展示 ----------
+    if st.session_state.output_lines:
+        with st.expander("查看实时运行记录"):
+            st.code("\n".join(st.session_state.output_lines), language="text")
+
+# ---------- 下方：策划成果 ----------
 result = st.session_state.result
 if result:
     decision = result["decision"]
@@ -506,7 +555,8 @@ if result:
     if decision == "PASS" and advice:
         title = "本轮审查通过 · 附完善建议"
 
-    st.subheader("03 / 策划成果")
+    st.markdown('<div class="kicker">03 / 策划成果</div>', unsafe_allow_html=True)
+    st.subheader("方案，在这里成形")
     banner = getattr(st, style)
     banner(f"**{title}**\n\n{description}")
 
@@ -561,7 +611,8 @@ if result:
             st.markdown(line)
 
 elif not st.session_state.busy:
-    st.subheader("03 / 策划成果")
+    st.markdown('<div class="kicker">03 / 策划成果</div>', unsafe_allow_html=True)
+    st.subheader("方案，在这里成形")
     st.info("把想法写下来，剩下的交给我们。完成检索、策划与评估后，这里会展示完整方案与真实结论。")
 
 if st.session_state.error:
